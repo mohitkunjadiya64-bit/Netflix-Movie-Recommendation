@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamMatch AI — Netflix Movie & TV Recommendation Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-left">
+      <div class="logo">
+        <span class="logo-mark">N</span>
+        <div>
+          <div class="logo-text">STREAMMATCH <span class="red">AI</span></div>
+          <div class="logo-sub">Netflix Hybrid ML Recommender</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-tab active" data-tab="recommend">Similar Titles</button>
+        <button class="nav-tab" data-tab="mood">Mood &amp; Plot AI</button>
+        <button class="nav-tab" data-tab="watchlist">For You <span class="count-pill" id="watchlistBadge">0</span></button>
+        <button class="nav-tab" data-tab="catalog">Browse Catalog</button>
+        <button class="nav-tab" data-tab="analytics">ML Analytics</button>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <span class="status-badge" id="navMetricsPill">Loading catalog...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: TITLE-BASED HYBRID RECOMMENDER -->
+    <section class="tab-view active" id="tab-recommend">
+      <div class="hero-card">
+        <div class="hero-eyebrow">HYBRID TF-IDF + BAYESIAN QUALITY RANKING</div>
+        <h1>Find Your Next Watch on Netflix</h1>
+        <p class="hero-sub">Pick any movie or series from 5,788 real Netflix titles. Our ML engine combines weighted metadata, plot n-grams, and IMDb/TMDB quality priors.</p>
+
+        <form id="titleSearchForm" class="search-bar-wrap">
+          <div class="autocomplete-box">
+            <input type="text" id="titleInput" placeholder="Search a Netflix title (e.g., Stranger Things, Dark, Inception)..." autocomplete="off" />
+            <div class="suggest-dropdown" id="suggestDropdown"></div>
+          </div>
+          <button type="submit" class="btn-red">Recommend</button>
+        </form>
+
+        <div class="quick-chips">
+          <span class="chip-label">Try:</span>
+          <button class="chip" data-title="Stranger Things">Stranger Things</button>
+          <button class="chip" data-title="Breaking Bad">Breaking Bad</button>
+          <button class="chip" data-title="Dark">Dark</button>
+          <button class="chip" data-title="Inception">Inception</button>
+          <button class="chip" data-title="Narcos">Narcos</button>
+          <button class="chip" data-title="Squid Game">Squid Game</button>
+        </div>
+
+        <div class="tuning-bar">
+          <label class="toggle-label">
+            <input type="checkbox" id="sameTypeToggle" />
+            <span>Same format only (Movie→Movie / Show→Show)</span>
+          </label>
+          <label class="slider-label">
+            <span>Quality Weight: <strong id="qualityWeightLabel">20%</strong></span>
+            <input type="range" id="qualityWeightSlider" min="0" max="50" value="20" step="5" />
+          </label>
+        </div>
+      </div>
+
+      <div id="seedBanner" class="seed-banner hidden"></div>
+      <div class="section-head">
+        <h2 id="recSectionTitle">Top AI Recommendations</h2>
+      </div>
+      <div class="cards-grid" id="recommendGrid"></div>
+    </section>
+
+    <!-- TAB 2: MOOD & PLOT SEMANTIC SEARCH -->
+    <section class="tab-view" id="tab-mood">
+      <div class="hero-card hero-compact">
+        <div class="hero-eyebrow">LATENT SEMANTIC ANALYSIS (120-DIM TRUNCATED SVD)</div>
+        <h1>Describe the Vibe or Plot You Want</h1>
+        <p class="hero-sub">Enter any free-text description, mood, or storyline—our LSA semantic vector model finds matching Netflix movies and shows.</p>
+
+        <form id="moodForm" class="search-bar-wrap">
+          <input type="text" id="moodInput" placeholder="e.g., dark psychological mystery with time travel and plot twists" required />
+          <select id="moodTypeSelect" class="dark-select">
+            <option value="ALL">Movies &amp; Shows</option>
+            <option value="MOVIE">Movies Only</option>
+            <option value="SHOW">TV Shows Only</option>
+          </select>
+          <select id="moodImdbSelect" class="dark-select">
+            <option value="0">Any IMDb</option>
+            <option value="6.5">IMDb 6.5+</option>
+            <option value="7.5" selected>IMDb 7.5+</option>
+            <option value="8.0">IMDb 8.0+</option>
+          </select>
+          <button type="submit" class="btn-red">Search Mood</button>
+        </form>
+
+        <div class="quick-chips">
+          <span class="chip-label">Moods:</span>
+          <button class="mood-chip" data-query="mind-bending sci-fi mystery with time travel">Mind-bending sci-fi</button>
+          <button class="mood-chip" data-query="gritty crime cartel detective thriller">Crime &amp; cartel</button>
+          <button class="mood-chip" data-query="feel-good family animated comedy adventure">Family animation</button>
+          <button class="mood-chip" data-query="heartbreaking historical war drama true story">Historical drama</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2 id="moodResultHeading">Semantic Matches</h2>
+      </div>
+      <div class="cards-grid" id="moodGrid"></div>
+    </section>
+
+    <!-- TAB 3: PERSONALIZED WATCHLIST RECOMMENDER -->
+    <section class="tab-view" id="tab-watchlist">
+      <div class="panel-dark">
+        <div class="panel-flex">
+          <div>
+            <h2>Your Liked Watchlist &amp; Taste Vector</h2>
+            <p class="muted-dark">Like 1 or more titles using the <strong>+ Like</strong> button on any card. We average your liked TF-IDF vectors to personalize your feed.</p>
+          </div>
+          <button id="clearWatchlistBtn" class="btn-ghost">Clear Watchlist</button>
+        </div>
+        <div class="liked-pills" id="likedPillsWrap"></div>
+      </div>
+
+      <div class="section-head">
+        <h2>Personalized Picks For You</h2>
+      </div>
+      <div class="cards-grid" id="watchlistRecGrid"></div>
+    </section>
+
+    <!-- TAB 4: BROWSE CATALOG -->
+    <section class="tab-view" id="tab-catalog">
+      <div class="filter-bar">
+        <input type="text" id="catalogSearch" class="dark-input" placeholder="Filter by title, actor, genre..." />
+        <select id="catalogType" class="dark-select">
+          <option value="ALL">All Types</option>
+          <option value="MOVIE">Movies</option>
+          <option value="SHOW">TV Shows</option>
+        </select>
+        <select id="catalogGenre" class="dark-select">
+          <option value="All">All Genres</option>
+        </select>
+        <select id="catalogMinImdb" class="dark-select">
+          <option value="0">Any IMDb</option>
+          <option value="6.0">IMDb 6.0+</option>
+          <option value="7.0" selected>IMDb 7.0+</option>
+          <option value="8.0">IMDb 8.0+</option>
+        </select>
+        <select id="catalogSort" class="dark-select">
+          <option value="popular">Most Popular</option>
+          <option value="imdb">Highest Weighted IMDb</option>
+          <option value="recent">Newest Releases</option>
+        </select>
+      </div>
+      <div class="catalog-meta" id="catalogMeta">Loading...</div>
+      <div class="cards-grid" id="catalogGrid"></div>
+    </section>
+
+    <!-- TAB 5: ML EVALUATION & ANALYTICS -->
+    <section class="tab-view" id="tab-analytics">
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-lbl">Genre Hit@5</div>
+          <div class="kpi-num" id="metricHit5">—</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Genre Precision@5</div>
+          <div class="kpi-num" id="metricPrec5">—</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">TF-IDF Features</div>
+          <div class="kpi-num" id="metricVocab">—</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">Catalog Coverage@5</div>
+          <div class="kpi-num" id="metricCoverage">—</div>
+        </div>
+      </div>
+
+      <div class="charts-2col">
+        <div class="chart-card">
+          <h3>Top Genres on Netflix</h3>
+          <div class="chart-box"><canvas id="genresChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Movies vs TV Shows by Release Year (2010+)</h3>
+          <div class="chart-box"><canvas id="yearTrendChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-2col">
+        <div class="chart-card">
+          <h3>IMDb Score Distribution</h3>
+          <div class="chart-box"><canvas id="imdbChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>K-Means AI Taste Clusters (8 Clusters on 120-dim LSA)</h3>
+          <div class="clusters-list" id="clustersList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Title Detail Modal -->
+  <div class="modal-backdrop hidden" id="detailModal">
+    <div class="modal-card">
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
